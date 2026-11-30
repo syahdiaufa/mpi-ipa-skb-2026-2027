@@ -3461,6 +3461,12 @@
             const oldById = new Map(oldUAS.map(r => [String(r.id), r]));
             const mergedUAS = json.uasRecords.map(r => ({ ...r, rekapTP: r.rekapTP || oldById.get(String(r.id))?.rekapTP || null }));
             localStorage.setItem('libaru_uas_records', JSON.stringify(mergedUAS));
+            // Repair legacy spreadsheet rows: if this device has a report payload and the sheet does not,
+            // push the saved TP analysis back so other devices can receive the same report.
+            const localReportRepairs = mergedUAS.filter(r => r.rekapTP && !json.uasRecords.find(remote => String(remote.id) === String(r.id))?.rekapTP);
+            for (const legacyRecord of localReportRepairs) {
+              sendResultToGoogleSheets({ action: 'updateUASReport', id: legacyRecord.id, rekapTP: legacyRecord.rekapTP });
+            }
           }
           if (Array.isArray(json.evalRecords)) {
             const normalizedEval = json.evalRecords.map(item => ({
@@ -3478,7 +3484,7 @@
             localStorage.setItem('libaru_ipa_records', JSON.stringify(normalizedEval));
           }
           switchTeacherTab(UASControlState.activeTab);
-          Swal.fire({ icon: 'success', title: 'Tersinkronisasi!', text: 'Data siswa, pengaturan UAS, dan rekap nilai telah diperbarui dari Spreadsheet.', timer: 1500, showConfirmButton: false });
+          Swal.fire({ icon: 'success', title: 'Tersinkronisasi!', text: 'Data siswa, pengaturan, nilai, dan rekap TP raport telah diperbarui. Rekap TP lokal lama juga dikirim untuk pemulihan Spreadsheet.', timer: 1500, showConfirmButton: false });
         }
       } catch (e) {
         Swal.fire({ icon: 'info', title: 'Sinkronisasi Lokal Aktif', text: 'Data lokal telah diperbarui.' });
